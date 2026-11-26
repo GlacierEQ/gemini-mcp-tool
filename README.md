@@ -1,4 +1,3 @@
-
 # Gemini MCP Tool
 
 <div align="center">
@@ -22,24 +21,63 @@ This is a simple Model Context Protocol (MCP) server that allows AI assistants t
   <img width="380" height="200" src="https://glama.ai/mcp/servers/@jamubc/gemini-mcp-tool/badge" alt="Gemini Tool MCP server" />
 </a>
 
-## TLDR: [![Claude](https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=fff)](#) + [![Google Gemini](https://img.shields.io/badge/Google%20Gemini-886FBF?logo=googlegemini&logoColor=fff)](#)
-
+## TLDR: [![Claude](https://img.shields.io/badge/Claude-D97757?logo=claude&logoColor=fff)](#) + [![Gemini](https://img.shields.io/badge/Google%20Gemini-886FBF?logo=googlegemini&logoColor=fff)](#)([![Google Antigravity CLI](https://img.shields.io/badge/Antigravity%20%28agy%29-4285F4?logo=google&logoColor=fff)](#))
 
 **Goal**: Use Gemini's powerful analysis capabilities directly in Claude Code to save tokens and analyze large files.
 
 ## Prerequisites
+
+<details>
+<summary>🚀 <strong>Important: Gemini CLI is retired. This tool now defaults to Antigravity CLI (`agy`)</strong></summary>
+
+On **2026-06-18**, Google retired the Gemini CLI for **free, Google AI Pro, and Google AI Ultra** users (and individual Gemini Code Assist / GitHub-org users). Its successor is the **Antigravity CLI** (`agy`). See [Google's announcement](https://goo.gle/gemini-cli-migration).
+
+**From 2026-06-18 this tool selects the `agy` backend automatically.** If you are on an affected tier, just install `agy`:
+
+```bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash   # macOS / Linux
+```
+
+Then run `agy` once to sign in. Nothing else to change.
+
+**Enterprise / Standard-license or paid-API-key user?** Your Gemini CLI access is **unaffected** by the retirement. To keep using it, set one env var on the MCP server:
+
+```bash
+GEMINI_MCP_BACKEND=gemini
+```
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_MCP_BACKEND` | `gemini` or `agy`/`antigravity`. Unset uses the date-aware default (`agy` from 2026-06-18). |
+| `AGY_CLI_PATH` | Full path to the `agy` binary if it isn't on the server's PATH. |
+| `GEMINI_MCP_TIMEOUT` | Overall CLI run timeout in minutes (default 45). |
+
+The `agy` backend is **experimental**: print mode is Gemini 3.5 Flash-only, replies come from `agy`'s stdout (transcript recovery only as a fallback), and tool execution isn't sandboxed in `-p`. The tool emits a notice when a requested `model`/`sandbox` can't be honored, and surfaces `agy`'s own errors (quota, auth) verbatim. Full analysis: [docs/migration/antigravity-cli.md](docs/migration/antigravity-cli.md).
+
+</details>
+
 
 Before using this tool, ensure you have:
 
 1. **[Node.js](https://nodejs.org/)** (v16.0.0 or higher)
 2. **[Google Gemini CLI](https://github.com/google-gemini/gemini-cli)** installed and configured
 
-
 ### One-Line Setup
 
 ```bash
 claude mcp add gemini-cli -- npx -y gemini-mcp-tool
 ```
+
+<details>
+<summary>For Windows users</summary>
+
+Use `-- y` instead of `-y`:
+
+```bash
+claude mcp add gemini-cli -- npx -- y gemini-mcp-tool
+```
+
+</details>
 
 ### Verify Installation
 
@@ -60,6 +98,7 @@ npx -y @smithery/cli install @jamubc/gemini-mcp-tool --client claude
 If you already have it configured in Claude Desktop:
 
 1. Add to your Claude Desktop config:
+
 ```json
 "gemini-cli": {
   "command": "npx",
@@ -68,6 +107,7 @@ If you already have it configured in Claude Desktop:
 ```
 
 2. Import to Claude Code:
+
 ```bash
 claude mcp add-from-claude-desktop
 ```

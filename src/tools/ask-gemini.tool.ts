@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { UnifiedTool } from './registry.js';
-import { executeGeminiCLI, processChangeModeOutput } from '../utils/geminiExecutor.js';
-import { 
-  ERROR_MESSAGES, 
+import { processChangeModeOutput } from '../utils/geminiExecutor.js';
+import { runWithBackend, withNotices } from '../backends/index.js';
+import {
+  ERROR_MESSAGES,
   STATUS_MESSAGES
 } from '../constants.js';
 
@@ -25,8 +26,12 @@ export const askGeminiTool: UnifiedTool = {
   category: 'gemini',
   execute: async (args, onProgress) => {
     const { prompt, model, sandbox, changeMode, chunkIndex, chunkCacheKey } = args; if (!prompt?.trim()) { throw new Error(ERROR_MESSAGES.NO_PROMPT_PROVIDED); }
-  
+
     if (changeMode && chunkIndex && chunkCacheKey) {
+      // Security: validate cacheKey format before any cache access
+      if (typeof chunkCacheKey !== 'string' || !/^[a-f0-9]{8}$/.test(chunkCacheKey)) {
+        return `❌ Invalid chunkCacheKey format. Expected 8 lowercase hex characters (got ${JSON.stringify(chunkCacheKey)}).`;
+      }
       return processChangeModeOutput(
         '', // empty for cache...
         chunkIndex as number,
@@ -34,23 +39,23 @@ export const askGeminiTool: UnifiedTool = {
         prompt as string
       );
     }
-    
-    const result = await executeGeminiCLI(
-      prompt as string,
-      model as string | undefined,
-      !!sandbox,
-      !!changeMode,
-      onProgress
-    );
-    
+
+    const { text: result, notices } = await runWithBackend(prompt as string, {
+      model: model as string | undefined,
+      sandbox: !!sandbox,
+      changeMode: !!changeMode,
+      onProgress,
+    });
+
     if (changeMode) {
-      return processChangeModeOutput(
+      const processed = await processChangeModeOutput(
         result,
         args.chunkIndex as number | undefined,
         undefined,
         prompt as string
       );
+      return withNotices(notices, processed);
     }
-    return `${STATUS_MESSAGES.GEMINI_RESPONSE}\n${result}`; // changeMode false
+    return withNotices(notices, `${STATUS_MESSAGES.GEMINI_RESPONSE}\n${result}`); // changeMode false
   }
 };
